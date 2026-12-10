@@ -8,3 +8,4 @@ docker_node_modules
 *~
 *.swp
 
+env

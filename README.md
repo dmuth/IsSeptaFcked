@@ -53,10 +53,10 @@ For fellow nerds out there, here's a brief rundown on how the various node.js mo
 
 ## Development
 
-### In Docker Compose
+### Locally
 
 ``` bash
-docker-compose build && docker-compose up
+./bin/app-run.sh
 ```
 
 Now, go to [http://localhost:5000/](http://localhost:5000/)
@@ -66,10 +66,7 @@ Now, go to [http://localhost:5000/](http://localhost:5000/)
 ``` bash
 ./bin/docker-build 
 ```
-
 Now, go to [http://localhost:5000/](http://localhost:5000/)
-
-The reason this script exists is to wrap some of the underlying complexity with the build process.
 
 ### In bash in Docker
 
@@ -81,11 +78,6 @@ cd /mnt && npm start
 ```
 
 Now, go to [http://localhost:5000/](http://localhost:5000/)
-
-### The Manual Way
-
-- Run `npm start` to spin up the webserver on port 5000.
-- [http://localhost:5000](http://localhost:5000/)
 
 ## Testing
 
