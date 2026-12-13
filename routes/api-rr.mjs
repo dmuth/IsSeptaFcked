@@ -18,10 +18,10 @@ export async function go(request, response) {
 	try {
 		const data = await septa_rr_getData();
 
-		data["_comment"] = "Regional Rail data processed by us";
+		const payload = { ...data, _comment: "Regional Rail data processed by us" };
 
 		response.set("Content-Type", "application/json");
-		response.send(JSON.stringify(data, null, 4));
+		response.send(JSON.stringify(payload, null, 4));
 
 	} catch(error) {
 		console.log("ERROR: api-status-rr.js: go(): " + error);

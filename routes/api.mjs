@@ -6,6 +6,7 @@
 */
 
 import { isProductionEnv } from "../lib/util.mjs";
+import { apiHtml } from "../lib/markdown.mjs";
 
 import {
 	is_sfw as sfw_is_sfw, 
@@ -22,7 +23,10 @@ export function go(request, response) {
 		title = sfw_filter(title);
 	}
 
-	response.render("api.pug", {
+	response.render("layout.ejs", {
+		"page": "content",
+		"section": "api",
+		"contentHtml": apiHtml,
 		"title_home": title_home,
 		"title": title,
 		"production": isProductionEnv(),

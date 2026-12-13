@@ -38,7 +38,13 @@ Never thought I would win an award for profanity, Yet here we are.  IsSeptaFucke
 
 For fellow nerds out there, here's a brief rundown on how the various node.js modules are laid out:
 
-- `views/` - Jade templates for public facing pages.
+- [`web.mjs`](web.mjs) - Express entry point; configures EJS and registers the routes.
+- [`content/faq.md`](content/faq.md) and [`content/api.md`](content/api.md) - Editable Markdown for `/faq` and `/api`.
+- [`lib/markdown.mjs`](lib/markdown.mjs) - Converts those files to HTML at startup with `markdown-it`, with raw HTML disabled. Restart the app to see Markdown edits.
+- [`views/`](views/) - EJS templates:
+  - [`layout.ejs`](views/layout.ejs) - Shared page shell and navigation. Includes the [footer](views/lib/footer.ejs) and, in production, [analytics](views/google_analytics.ejs).
+  - [`index.ejs`](views/index.ejs) - Live dashboard at `/`; renders Regional Rail and bus status supplied by the route.
+  - [`content.ejs`](views/content.ejs) - Shared template that displays the rendered Markdown for `/faq` and `/api`.
 - `public/` - CSS and the site's robots.txt
 - `node_modules/` - Modules installed with npm.
 - `lib/logger.mjs` - Handles custom logging in Express.  Heroku uses proxies, and I would like to log the IP that incoming requests are forwarded for.
@@ -49,7 +55,7 @@ For fellow nerds out there, here's a brief rundown on how the various node.js mo
   - `lib/septa/bus/main.mjs` - The main function in here is called at Express boot time, and it is responsible for calling SEPTA's bus API once every 5 minutes.  It is also responsible for determing the level of "fuckedness" of Regional Rail.
   - `lib/septa/bus/text.mjs` - Create messages based on the lateness data.
 - `lib/sfw.mjs` - Makes the determination if we are running under the SFW domain, and does filtering of strings.
-- `routes/` - Each file in here corresponds to the same named URI, and handles requests to that URI.
+- `routes/` - Request handlers. `main.mjs`, `faq.mjs`, and `api.mjs` pass data to the shared EJS layout. The interactive API reference at `/api-docs` is served separately by Swagger UI using `swagger.json`.
 
 ## Development
 
@@ -60,6 +66,12 @@ For fellow nerds out there, here's a brief rundown on how the various node.js mo
 ```
 
 Now, go to [http://localhost:5000/](http://localhost:5000/)
+
+#### Unit Testing
+
+``` bash
+node --test
+```
 
 ### In Docker
 
@@ -127,8 +139,3 @@ flyctl ips list
 ```
 
 Additional troubleshhoting can be found at [https://fly.io/docs/getting-started/troubleshooting/](https://fly.io/docs/getting-started/troubleshooting/).
-
-## TODO
-
-- Express 4
-- Proper testing

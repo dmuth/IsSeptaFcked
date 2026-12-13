@@ -1,0 +1,66 @@
+<!doctype html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Status dashboard for SEPTA Regional Rail trains">
+    <title><%= title %></title>
+    <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css" rel="stylesheet" integrity="sha256-7s5uDGW3AHqw6xtJmNNtr+OBRJUlgkNJEo78P4b0yRw= sha512-nNo+yCHEyn0smMxSswnf/OnX6/KwJuZTlNZBjauKhTK0c+zT+q5JOCx0UFhXQ6rJR9jg6Es8gPuD2uZcYDLqSw==" crossorigin="anonymous">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js" integrity="sha256-KXn5puMvxCw+dAYznun+drMdG1IFl3agK0p/pqT9KAo=" crossorigin="anonymous"></script>
+    <script src="https://use.fontawesome.com/2325ebd002.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <!--[if lt IE 9]>
+    <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+    <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
+    <![endif]-->
+    <meta property="og:title" content="Is SEPTA Fucked?">
+    <meta property="og:description" content="Status Dashboard for SEPTA Regional Rail trains and buses on Philadelphia public transit">
+    <meta property="og:image" content="https://raw.githubusercontent.com/dmuth/IsSeptaFcked/master/img/septa.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:site" content="@dmuth">
+    <meta name="twitter:title" content="Is SEPTA Fucked?">
+    <meta name="twitter:description" content="Status Dashboard for SEPTA Regional Rail trains and buses on Philadelphia public transit">
+    <meta name="twitter:img" content="https://raw.githubusercontent.com/dmuth/IsSeptaFcked/master/img/septa.png">
+</head>
+<body>
+    <nav class="navbar navbar-inverse navbar-fixed-top" role="navigation">
+        <div class="container">
+            <div class="navbar-header">
+                <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1">
+                    <span class="sr-only">Toggle navigation</span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                    <span class="icon-bar"></span>
+                </button>
+                <a class="navbar-brand" href="/">Is SEPTA Fucked?</a>
+            </div>
+            <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1" style="max-height: none;">
+                <ul class="nav navbar-nav">
+                    <li><a href="/faq">FAQ</a></li>
+                    <li><a href="/blog">Blog</a></li>
+                    <li><a href="/api">API</a></li>
+                    <% if (is_sfw) { %>
+                        <li><a href="http://www.IsSeptaFucked.com/">NSFW Version</a></li>
+                    <% } else { %>
+                        <li><a href="http://www.IsSeptaFcked.com/">SFW Version</a></li>
+                    <% } %>
+                    <li><a href="https://www.facebook.com/IsSeptaFcked" target="_blank"><span class="glyphicon glyphicon-share-alt"></span>&nbsp; Visit us on Facebook</a></li>
+                    <li><a href="https://github.com/dmuth/IsSeptaFcked/issues" target="_blank"><span class="glyphicon glyphicon-share-alt"></span>&nbsp; Report A Bug</a></li>
+                    <li><a href="https://github.com/dmuth/IsSeptaFcked" target="_blank"><span class="fa fa-github fa-lg" aria-hidden="true"></span>&nbsp; Source Code</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+    <main class="container" style="padding-top: 50px; padding-bottom: 50px;">
+        <% if (page === "blog") { %>
+            <%- include("content", { contentHtml: include("blog") }) %>
+        <% } else { %>
+            <%- include(page) %>
+        <% } %>
+        <%- include("lib/footer") %>
+    </main>
+    <% if (production) { %>
+        <%- include("google_analytics") %>
+    <% } %>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<% if (!post) { %>
+    <h1>Blog</h1>
+    <% if (!posts.length) { %>
+        <p>No posts yet.</p>
+    <% } %>
+<% } %>
+
+<% for (const entry of posts) { %>
+    <article>
+        <% if (post) { %>
+            <h1><%= entry.title %></h1>
+        <% } else { %>
+            <h2><a href="<%= entry.url %>"><%= entry.title %></a></h2>
+        <% } %>
+        <p><time datetime="<%= entry.date %>"><%= entry.displayDate %></time></p>
+        <%- entry.html %>
+    </article>
+<% } %>
+
+<% if (newer || older) { %>
+    <nav aria-label="Blog pagination">
+        <ul class="pager">
+            <% if (newer) { %>
+                <li><a href="<%= newer %>">Newer posts</a></li>
+            <% } %>
+            <% if (older) { %>
+                <li><a href="<%= older %>">Older posts</a></li>
+            <% } %>
+        </ul>
+    </nav>
+<% } %>
