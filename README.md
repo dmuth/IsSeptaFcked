@@ -61,6 +61,12 @@ For fellow nerds out there, here's a brief rundown on how the various node.js mo
 
 Now, go to [http://localhost:5000/](http://localhost:5000/)
 
+#### Unit Testing
+
+``` bash
+node --test
+```
+
 ### In Docker
 
 ``` bash
@@ -131,4 +137,3 @@ Additional troubleshhoting can be found at [https://fly.io/docs/getting-started/
 ## TODO
 
 - Express 4
-- Proper testing
