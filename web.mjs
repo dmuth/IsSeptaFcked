@@ -50,7 +50,8 @@ if (isTrustProxyEnabled()) {
 
 app.use(morgan(":remote-addr :method :url :status :res[content-length] - :response-time ms"));
 
-app.set("view options", { layout: true });
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
 
 
 //
@@ -101,16 +102,6 @@ app.use((err, req, res, next) => {
   let message = `Ah jeez, we have an uncaught error. Please go to ${url} and report the issue so I can fix it.  Here's the error, BTW:\n${stack}`;
   res.status(500).send(message);
 });
-
-//
-// Set our Views directory for Jade.
-//
-app.set("views", path.join(__dirname, "views"));
-
-//
-// Don't minify the HTML.
-//
-app.set("view options", { pretty: true });
 
 //
 // Start up the SEPTA sub-system, specifically fetching from the API.

@@ -40,16 +40,13 @@ function responseRender(is_sfw, data, request, response) {
 		var data_bus = data["bus"];
 		var bus_status = data_bus["status"];
 
-		//
-		// Jade documentation can be found at:
-		// https://github.com/visionmedia/jade
-		//
 		var title = "Is SEPTA Fucked?";
 		if (is_sfw) {
 			title = sfw_filter(title);
 		}
 
-		response.render("index.pug", {
+		response.render("layout.ejs", {
+				"page": "index",
 				"title": title,
 
 				//

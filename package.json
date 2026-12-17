@@ -1,13 +1,13 @@
 {
   "name": "Is-SEPTA-Fucked",
   "version": "0.6.23",
-
   "description": "Status checker for SEPTA's Train View platform",
   "homepage": "http://www.IsSeptaFucked.com/",
   "dependencies": {
+    "ejs": "^7.0.2",
     "express": "^4.17.3",
+    "markdown-it": "^15.1.0",
     "morgan": "^1.9.1",
-    "pug": "^3.0.1",
     "swagger-ui-express": "^4.5.0",
     "xdate": "^0.8.2"
   },
