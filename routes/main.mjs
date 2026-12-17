@@ -10,9 +10,7 @@ import { isProductionEnv } from "../lib/util.mjs";
 import util from "util";
 
 import { getData as septa_rr_getData } from "../lib/septa/rr/main.mjs";
-import { getStatusClass as text_rr_getStatusClass } from "../lib/septa/rr/text.mjs";
 import { getData as septa_bus_getData } from "../lib/septa/bus/main.mjs";
-import { getStatusClass as text_bus_getStatusClass } from "../lib/septa/bus/text.mjs";
 
 import {
 	is_sfw as sfw_is_sfw, 
@@ -22,7 +20,7 @@ import {
 /**
 * Bring together all of the data that we're going to send to our response
 */
-function responseRender(is_sfw, time_t, data, request, response) {
+function responseRender(is_sfw, data, request, response) {
 
 	return(new Promise( (resolve, reject) => {
 
@@ -37,10 +35,10 @@ function responseRender(is_sfw, time_t, data, request, response) {
 		}
 
 		var data_rr = data["rr"];
-		var rr_status = getStatusFromRrData(time_t, data_rr);
+		var rr_status = data_rr["status"];
 
 		var data_bus = data["bus"];
-		var bus_status = getStatusFromBusData(time_t, data_bus);
+		var bus_status = data_bus["status"];
 
 		//
 		// Jade documentation can be found at:
@@ -57,7 +55,7 @@ function responseRender(is_sfw, time_t, data, request, response) {
 				//
 				// Regional Rail data
 				//
-				"rr_status": rr_status["status"],
+				"rr_status": rr_status["status"] ?? "(unknown)",
 				"rr_status_class": rr_status["css_class"],
 				"rr_status_time": data_rr["time"],
 				"rr_late": rr_status["late"],
@@ -66,7 +64,7 @@ function responseRender(is_sfw, time_t, data, request, response) {
 				//
 				// Bus data
 				//
-				"bus_status": bus_status["status"],
+				"bus_status": bus_status["status"] ?? "(unknown)",
 				"bus_status_class": bus_status["css_class"],
 				"bus_status_time": data_bus["time"],
 				"bus_suspended": bus_status["suspended"],
@@ -134,7 +132,7 @@ export function go(request, response) {
 		//
 		data["bus"] = in_data;
 
-		return(responseRender(is_sfw, time_t, data, request, response));
+		return(responseRender(is_sfw, data, request, response));
 
 	}).then( (html) => {
 		//
@@ -163,55 +161,5 @@ export function go(request, response) {
 	});
 
 } // End of go()
-
-
-/**
-* Grab our status data and check it for age.
-*/
-function getStatusFromRrData(time_t, data) {
-
-	var retval = data["status"];
-
-	var age = Math.round(time_t) - data["time_t"];
-	var max_age = 60 * 10;
-	//var max_age = 1; // Debugging
-
-	//
-	// If our data is too old, then we're going to ignore it.
-	//
-	if (age > max_age) {
-		retval["status"] = "(unknown)";
-		retval["late"] = [];
-		retval["css_class"] = text_rr_getStatusClass(retval["status"]);
-	}
-
-	return(retval);
-
-} // End of getStatusFromRrData()
-
-
-/**
-* Grab our status data and check it for age.
-*/
-function getStatusFromBusData(time_t, data) {
-
-	var retval = data["status"];
-
-	var age = Math.round(time_t) - data["time_t"];
-	var max_age = 60 * 10;
-	//var max_age = 1; // Debugging
-
-	//
-	// If our data is too old, then we're going to ignore it.
-	//
-	if (age > max_age) {
-		retval["status"] = "(unknown)";
-		retval["suspended"] = [];
-		retval["css_class"] = text_bus_getStatusClass(retval["status"]);
-	}
-
-	return(retval);
-
-} // End of getStatusFromBusData()
 
 

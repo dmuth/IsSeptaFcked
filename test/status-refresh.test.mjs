@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { get } from "../lib/data.mjs";
 import { createStatusRefresh } from "../lib/septa/status-refresh.mjs";
 import { markStale as markBusStale } from "../lib/septa/bus/text.mjs";
 import { markStale as markTrainStale } from "../lib/septa/rr/text.mjs";
@@ -57,15 +58,20 @@ test("refresh retains status on failure, ages it independently, and can poll ear
 	t.mock.timers.tick(2_000);
 	assert.equal(await train.getData(), trainStatus);
 
-	t.mock.timers.tick(2_000);
+	t.mock.timers.tick(1_000);
 	const stale = await train.getData();
-	assert.equal(trainLoads, 3);
+	assert.equal(trainLoads, 2);
 	assert.equal(stale.status.status, "(unknown)");
 	assert.deepEqual(stale.status.late, []);
 	assert.equal(stale.status.summary, trainStatus.status.summary);
 	assert.deepEqual(stale.raw_data, trainStatus.raw_data);
 	assert.deepEqual(trainStatus.status.late, ["219"]);
 	assert.equal(await bus.getData(), busStatus);
+
+	t.mock.timers.tick(1_000);
+	assert.equal(trainLoads, 3);
+	assert.deepEqual(await train.getData(), stale);
+	assert.equal(get("rr", "data"), trainStatus);
 
 	t.mock.timers.tick(2_000);
 	await Promise.resolve();
