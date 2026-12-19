@@ -25,6 +25,7 @@ import { go as route_api_bus_raw_go } from "./routes/api-bus-raw.mjs";
 import { go as route_debug_go } from "./routes/debug.mjs";
 import { go as route_echo_go } from "./routes/echo.mjs";
 import { go as route_faq_go } from "./routes/faq.mjs";
+import { blogRouter } from "./routes/blog.mjs";
 import { go as route_version_go } from "./routes/version.mjs";
 
 import { createRequire } from "node:module";
@@ -50,7 +51,8 @@ if (isTrustProxyEnabled()) {
 
 app.use(morgan(":remote-addr :method :url :status :res[content-length] - :response-time ms"));
 
-app.set("view options", { layout: true });
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
 
 
 //
@@ -77,6 +79,7 @@ app.get("/api/bus/status", route_api_bus_status_go);
 app.get("/api/bus/raw_data", route_api_bus_raw_go);
 app.get("/echo", route_echo_go);
 app.get("/faq", route_faq_go);
+app.use("/blog", blogRouter);
 app.get("/version", route_version_go);
 
 if (!isProductionEnv()) {
@@ -101,16 +104,6 @@ app.use((err, req, res, next) => {
   let message = `Ah jeez, we have an uncaught error. Please go to ${url} and report the issue so I can fix it.  Here's the error, BTW:\n${stack}`;
   res.status(500).send(message);
 });
-
-//
-// Set our Views directory for Jade.
-//
-app.set("views", path.join(__dirname, "views"));
-
-//
-// Don't minify the HTML.
-//
-app.set("view options", { pretty: true });
 
 //
 // Start up the SEPTA sub-system, specifically fetching from the API.

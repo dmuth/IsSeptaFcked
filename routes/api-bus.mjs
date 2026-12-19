@@ -16,10 +16,10 @@ export async function go(request, response) {
 	try {
 		const data = await septa_bus_getData();
 
-		data["_comment"] = "Bus data processed by us";
+		const payload = { ...data, _comment: "Bus data processed by us" };
 
 		response.header("Content-Type", "application/json");
-		response.send(JSON.stringify(data, null, 4));
+		response.send(JSON.stringify(payload, null, 4));
 
 	} catch (error) {
 		console.log("ERROR: api-rr.js: go(): " + error);
