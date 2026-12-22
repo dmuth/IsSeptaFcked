@@ -118,7 +118,7 @@
     "/api/bus/raw_data": {
       "get": {
         "tags": ["Buses"],
-        "summary": "Bus Raw Data (A copy of the data I'm getting from SEPTA)",
+        "summary": "Latest stored SEPTA route-status snapshot (all modes)",
         "responses": {
           "200": {
             "description": "OK",
@@ -198,9 +198,9 @@
                 "properties": {
                     "219": {
                         "properties": {
-                            "number": {
-                                "type": "integer",
-                                "example": 219
+                            "trainno": {
+                                "type": "string",
+                                "example": "219"
                             },
                             "from": {
                                 "type": "string",
@@ -218,9 +218,9 @@
                     },
                     "220": {
                         "properties": {
-                            "number": {
-                                "type": "integer",
-                                "example": 220
+                            "trainno": {
+                                "type": "string",
+                                "example": "220"
                             },
                             "from": {
                                 "type": "string",
@@ -507,71 +507,37 @@
     },
 
     "API-Bus-Raw": {
+        "required": ["data", "_removed"],
         "properties": {
             "data": {
                 "type": "array",
                 "items": {
-                    "$ref": "#/definitions/SEPTA-Bus-Data"
+                    "type": "object",
+                    "properties": {
+                        "route": { "type": "string" },
+                        "route_id": { "type": "string" },
+                        "route_name": { "type": "string" },
+                        "mode": { "type": "string" },
+                        "issuppend": { "type": "string" },
+                        "issuspended": { "type": "string" }
+                    }
                 },
                 "example": [
                     {
                         "route": "3",
                         "route_id": "bus_route_3",
                         "route_name": "3",
-                        "sequence": "1003",
-                        "mode": "Bus",
-                        "isadvisory": "No",
-                        "isdetour": "Y",
-                        "isalert": "Y",
-                        "issuppend": "N",
-                        "iselevator": "N",
-                        "issuspended": "N",
-                        "isstrike": "N",
-                        "ismodifiedservice": "N",
-                        "isdelays": "N",
-                        "isdiversion": "N",
-                        "isdetouralert": "N",
-                        "last_updated": "Sep 18 2022 12:33PM",
-                        "isSnow": "N",
-                        "description": "33rd-Cecil B. Moore to Frankford Transportation Center",
-                        "alert": "Due to operator unavailability, service is operating with delays.",
-                        "advisory": "<h3>Some HTML goes here</h3>",
-                        "detour": [ {
-                            "location_start": "Front & Diamond Sts",
-                            "location_end": "Front & Diamond Sts",
-                            "start": "7/7/2022  12:13 PM",
-                            "end": "11/8/2022  10:00 AM",
-                            "message": "until further notice, EB transit stop at Front &, Diamond is DISCONTINUED, until further notice",
-                            "reason": "Construction"
-                        } ],
-                        "elevator": []
-                    },
-                    {
-                        "route": "8",
-                        "route_id": "bus_route_8",
-                        "route_name": "8",
-                        "sequence": "1008",
-                        "mode": "Bus",
-                        "isadvisory": "No",
-                        "isdetour": "N",
-                        "isalert": "N",
-                        "issuppend": "N",
-                        "iselevator": "N",
-                        "issuspended": "N",
-                        "isstrike": "N",
-                        "ismodifiedservice": "N",
-                        "isdelays": "N",
-                        "isdiversion": "N",
-                        "isdetouralert": "N",
-                        "last_updated": "Sep 12 2022  1:18PM",
-                        "isSnow": "N",
-                        "description": "Olney Transportation Center to Frankford Transportation Center",
-                        "alert": "",
-                        "advisory": "",
-                        "detour": [],
-                        "elevator": []
+                         "mode": "Bus",
+                         "issuppend": "N",
+                          "issuspended": "N"
                     }
                 ]
+            },
+            "_removed": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Sorted, unique names of upstream fields discarded from at least one row across all modes in the snapshot. Empty before the first poll.",
+                "example": ["advisory", "alert", "detour", "sequence"]
             }
         }
     },

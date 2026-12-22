@@ -1,5 +1,6 @@
 <% if (!post) { %>
-    <h1>Blog</h1>
+    <h2>Blog</h2>
+    <p>Subscribe: <a href="/rss.xml">RSS</a> · <a href="/atom.xml">Atom</a></p>
     <% if (!posts.length) { %>
         <p>No posts yet.</p>
     <% } %>
@@ -8,12 +9,20 @@
 <% for (const entry of posts) { %>
     <article>
         <% if (post) { %>
-            <h1><%= entry.title %></h1>
+            <h2><%= entry.title %></h2>
         <% } else { %>
-            <h2><a href="<%= entry.url %>"><%= entry.title %></a></h2>
+            <h3><a href="<%= entry.url %>"><%= entry.title %></a></h3>
         <% } %>
-        <p><time datetime="<%= entry.date %>"><%= entry.displayDate %></time></p>
-        <%- entry.html %>
+        <p><time datetime="<%= entry.date %>"><%= entry.displayDate %></time><% if (entry.authorHtml) { %> · By <%- entry.authorHtml %><% } %></p>
+        <div class="blog-content">
+            <%- entry.html %>
+        </div>
+
+        <% if (post) { %>
+          <hr/>
+          <a href="/blog">Back to Blog</a>
+        <% } %>
+
     </article>
 <% } %>
 

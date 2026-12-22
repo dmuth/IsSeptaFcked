@@ -8,14 +8,20 @@ body {
 	font-family: arial;
 }
 
+.blog-content,
+#faq .text-left,
+#api .text-left {
+	font-size: 16px;
+}
+
 
 h1 {
-	text-transform: uppercase; 
-	font-size: 32px;
+	text-transform: uppercase;
+	font-size: 4rem;
 }
 
 h2 {
-	font-size: 6vh;
+	font-size: 3rem;
 }
 
 a:link {

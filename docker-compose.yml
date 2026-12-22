@@ -4,6 +4,9 @@ version: "3"
 services:
 
   septa:
+    stop_grace_period: 15s
+    env_file:
+      - ./env
     build:
       context: .
       dockerfile: "Dockerfile"
@@ -11,7 +14,5 @@ services:
       - .:/mnt
     ports:
       - 5000:5000
-    environment:
-      - TZ=EST5EDT
 
 

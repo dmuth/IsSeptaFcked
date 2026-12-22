@@ -1,4 +1,7 @@
 
 .git/
 node_modules/
+env
+db.sqlite
+db.sqlite-*
 

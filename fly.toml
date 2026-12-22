@@ -2,7 +2,7 @@
 
 app = "isseptafcked"
 kill_signal = "SIGINT"
-kill_timeout = 5
+kill_timeout = 15
 processes = []
 
 [env]
@@ -16,6 +16,21 @@ TZ = "EST5EDT"
 
 # Make sure the app knows we're running in production
 NODE_ENV="production"
+
+#
+# Path to our SQLite database.  Should be relative to /app.
+#
+SEPTA_DB_PATH="db.sqlite"
+
+#
+# Set this to the AWS S3 prefix of where backups will go
+#
+SEPTA_BACKUPS_S3_PREFIX = "s3://dmuth-septa/prod"
+
+#
+# Do a backup every 30 seconds since train data is fetched every minute
+#
+SEPTA_BACKUP_INTERVAL=30
 
 #
 # Deployment is behind a reverse proxy, so trust the headers from it.
