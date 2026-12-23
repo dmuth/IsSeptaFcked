@@ -1,6 +1,6 @@
 {
   "name": "Is-SEPTA-Fucked",
-  "version": "0.6.23",
+  "version": "0.6.24",
   "description": "Status checker for SEPTA's Train View platform",
   "homepage": "http://www.IsSeptaFucked.com/",
   "dependencies": {
@@ -13,7 +13,7 @@
     "yaml": "^2.9.1"
   },
   "engines": {
-    "node": ">=20.0.0",
+    "node": ">=26.0.0",
     "npm": ">=10.0.0"
   },
   "scripts": {

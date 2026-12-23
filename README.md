@@ -59,9 +59,36 @@ For fellow nerds out there, here's a brief rundown on how the various node.js mo
 
 ## Development
 
+The app requires Node.js 26 or newer and `SEPTA_DB_PATH` pointing to a
+writable SQLite file. Set it in the process environment (see `env.sample`);
+SQLite creates the file if its parent directory exists. Docker Compose
+uses `/mnt/db.sqlite` in the project's bind mount. Fly uses a local file
+that can be lost when the Machine is replaced.
+
+`data_rr` and `data_bus` contain one JSONB snapshot per successful poll.
+The `data` column contains the snapshot and `polled_at` stores Unix
+milliseconds. The application reads the latest committed snapshot for each
+feed, and the views display poll times in ISO 8601 UTC.
+Query `view_rr` for train observations and `view_bus` for bus suspension
+observations. The route-status archive keeps route identifiers, mode, and
+suspension flags. Each bus snapshot's `_removed` array lists the sorted, unique
+names of upstream fields discarded from at least one row across all modes.
+
 ### Locally
 
 ``` bash
+# Install packages
+npm install
+
+# Set up our Env
+cp env.sample env
+vim env
+
+#
+# Optionally restore the database if you were working on it before
+#
+SEPTA_BACKUPS_S3_PREFIX=s3://dmuth-septa/prod ./bin/restore-db.sh 
+
 ./bin/app-run.sh
 ```
 

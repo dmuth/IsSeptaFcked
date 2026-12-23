@@ -5,7 +5,7 @@
 *
 */
 
-import { getData as septa_bus_getData } from "../lib/septa/bus/main.mjs";
+import { getRawData as septa_bus_getData } from "../lib/septa/bus/main.mjs";
 
 
 /**
@@ -14,11 +14,10 @@ import { getData as septa_bus_getData } from "../lib/septa/bus/main.mjs";
 export async function go(request, response) {
 
 	try {
-		const in_data = await septa_bus_getData();
-
-		let data = {};
-		data["data"] = in_data;
-		data["_comment"] = "Raw bus data from SEPTA";
+		const snapshot = septa_bus_getData();
+		const data = snapshot
+			? { ...snapshot, _comment: "Latest stored SEPTA route-status snapshot" }
+			: { data: [], _removed: [] };
 
 		response.header("Content-Type", "application/json");
 		response.send(JSON.stringify(data, null, 4));

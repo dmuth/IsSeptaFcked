@@ -1,6 +1,7 @@
 ---
 title: Now I Have A Blog Ho-Ho-Ho
 date: "2026-12-19T06:07:00-05:00"
+author: "[Douglas Muth](https://www.dmuth.org/contact)"
 ---
 
 I've been awhile since I've done any work on this website, and I've been meaning to change that.

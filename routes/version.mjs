@@ -18,9 +18,9 @@ export function go(request, response) {
         name: pkg.name,
         version: pkg.version,
 
-        node: process.version,
+        //node: process.version,
         uptime_sec: Math.floor(process.uptime()),
-        hostname: os.hostname(),
+        //hostname: os.hostname(),
 
         git_sha: process.env.GIT_SHA ?? null,
         build_time: process.env.BUILD_TIME ?? null,
@@ -29,10 +29,10 @@ export function go(request, response) {
         trust_proxy: isTrustProxyEnabled(),
 
         // Fly-provided deploy/runtime identity
-        fly_image_ref: process.env.FLY_IMAGE_REF ?? null,
-        fly_machine_version: process.env.FLY_MACHINE_VERSION ?? null,
-        fly_machine_id: process.env.FLY_MACHINE_ID ?? null,
-        fly_region: process.env.FLY_REGION ?? null,
+        //fly_image_ref: process.env.FLY_IMAGE_REF ?? null,
+        //fly_machine_version: process.env.FLY_MACHINE_VERSION ?? null,
+        //fly_machine_id: process.env.FLY_MACHINE_ID ?? null,
+        //fly_region: process.env.FLY_REGION ?? null,
 
     });
 

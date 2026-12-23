@@ -4,14 +4,14 @@
 * @author Douglas Muth <http://www.dmuth.org/>
 */
 
-import { getAll as data_getAll } from "../lib/data.mjs";
+import { readLatestBusSnapshot, readLatestRailSnapshot } from "../lib/septa/db.mjs";
 
 /**
 * This function is our main entry point.
 */
 export function go(request, response) {
 
-	let retval = data_getAll();
+	const retval = { rr: readLatestRailSnapshot(), bus: readLatestBusSnapshot() };
 
 	response.header("Content-Type", "application/json");
 	response.send(JSON.stringify(retval, null, 2));

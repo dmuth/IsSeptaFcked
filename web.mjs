@@ -9,8 +9,9 @@ import { isTrustProxyEnabled } from "./lib/util.mjs";
 import { isProductionEnv } from "./lib/util.mjs";
 
 // Load our SEPTA-related modules
-import { boot as septa_rr_boot } from "./lib/septa/rr/main.mjs";
-import { boot as septa_bus_boot } from "./lib/septa/bus/main.mjs";
+import { boot as septa_rr_boot, stop as stopRail } from "./lib/septa/rr/main.mjs";
+import { boot as septa_bus_boot, stop as stopBus } from "./lib/septa/bus/main.mjs";
+import { initializeDatabase } from "./lib/septa/db.mjs";
 
 // Routes
 import { go as route_main_go } from "./routes/main.mjs";
@@ -26,6 +27,7 @@ import { go as route_debug_go } from "./routes/debug.mjs";
 import { go as route_echo_go } from "./routes/echo.mjs";
 import { go as route_faq_go } from "./routes/faq.mjs";
 import { blogRouter } from "./routes/blog.mjs";
+import { blogFeedRouter } from "./routes/blog-feed.mjs";
 import { go as route_version_go } from "./routes/version.mjs";
 
 import { createRequire } from "node:module";
@@ -80,6 +82,7 @@ app.get("/api/bus/raw_data", route_api_bus_raw_go);
 app.get("/echo", route_echo_go);
 app.get("/faq", route_faq_go);
 app.use("/blog", blogRouter);
+app.use(blogFeedRouter);
 app.get("/version", route_version_go);
 
 if (!isProductionEnv()) {
@@ -108,6 +111,13 @@ app.use((err, req, res, next) => {
 //
 // Start up the SEPTA sub-system, specifically fetching from the API.
 //
+const gracePeriod = process.env.SEPTA_SHUTDOWN_GRACE_PERIOD_SECS ?? "10";
+const gracePeriodMs = Number(gracePeriod) * 1000;
+if (!/^[0-9]+$/.test(gracePeriod) || gracePeriodMs <= 0 || gracePeriodMs > 2_147_483_647) {
+  throw new Error("SEPTA_SHUTDOWN_GRACE_PERIOD_SECS must be a whole number from 1 to 2147483");
+}
+
+const database = initializeDatabase();
 septa_rr_boot();
 septa_bus_boot();
 
@@ -115,9 +125,41 @@ septa_bus_boot();
 // Actually start listening.
 //
 const port = process.env.PORT || 5000;
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`Listening on ${port}`);
 });
+
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) {
+    console.error(`Received ${signal} again; forcing shutdown.`);
+    process.exit(1);
+  }
+  shuttingDown = true;
+  console.log(`Received ${signal}; shutting down.`);
+  const deadline = setTimeout(() => {
+    console.error(`Shutdown did not finish within ${gracePeriod} seconds.`);
+    process.exit(1);
+  }, gracePeriodMs);
+
+  try {
+    const httpDrained = new Promise((resolve, reject) => {
+      server.close(error => error ? reject(error) : resolve());
+    });
+    await Promise.all([httpDrained, stopRail(), stopBus()]);
+    database.close();
+    process.exitCode = 0;
+  } catch (error) {
+    console.error("Graceful shutdown failed:", error);
+    process.exitCode = 1;
+  } finally {
+    // Let Node exit naturally, while still bounding any handles left open.
+    deadline.unref();
+  }
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
 
 //setInterval(() => {
 //  const m = process.memoryUsage();

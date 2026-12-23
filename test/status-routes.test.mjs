@@ -2,8 +2,11 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import express from "express";
-import { set } from "../lib/data.mjs";
+import { archiveBusSnapshot, archiveRailSnapshot, initializeDatabase } from "../lib/septa/db.mjs";
 import { go as home } from "../routes/main.mjs";
 import { go as combinedStatus } from "../routes/api-status.mjs";
 import { go as busFull } from "../routes/api-bus.mjs";
@@ -15,11 +18,21 @@ import { go as trainRaw } from "../routes/api-rr-raw.mjs";
 import { go as debug } from "../routes/debug.mjs";
 
 test("existing routes read startup and published train and bus status", async (t) => {
+	const directory = mkdtempSync(join(tmpdir(), "septa-routes-"));
+	const db = initializeDatabase(join(directory, "septa.sqlite"));
+	t.after(() => {
+		db.close();
+		rmSync(directory, { recursive: true, force: true });
+	});
 	const originalSfw = process.env.SEPTA_SITE_SFW;
+	const originalRailDelay = process.env.SEPTA_RR_API_LATE;
 	delete process.env.SEPTA_SITE_SFW;
+	delete process.env.SEPTA_RR_API_LATE;
 	t.after(() => {
 		if (originalSfw === undefined) delete process.env.SEPTA_SITE_SFW;
 		else process.env.SEPTA_SITE_SFW = originalSfw;
+		if (originalRailDelay === undefined) delete process.env.SEPTA_RR_API_LATE;
+		else process.env.SEPTA_RR_API_LATE = originalRailDelay;
 	});
 	const app = express();
 	app.set("views", fileURLToPath(new URL("../views/", import.meta.url)));
@@ -45,9 +58,12 @@ test("existing routes read startup and published train and bus status", async (t
 	}
 
 	const startup = await (await request("/debug")).json();
+	assert.deepEqual(await (await request("/api/bus/raw_data")).json(), { data: [], _removed: [] });
 	for (const feed of ["bus", "rr"]) {
-		assert.equal(startup[feed].data.time_t, -1);
-		const { status, summary, message } = (await (await request(`/api/${feed}`)).json()).status;
+		assert.equal(startup[feed], null);
+		const payload = await (await request(`/api/${feed}`)).json();
+		assert.equal(payload._database_id, null);
+		const { status, summary, message } = payload.status;
 		assert.deepEqual({ status, summary, message }, {
 			status: undefined, summary: undefined, message: undefined,
 		});
@@ -56,37 +72,48 @@ test("existing routes read startup and published train and bus status", async (t
 	assert.equal((startupHtml.match(/\(unknown\)/g) ?? []).length, 2);
 	assert.equal((startupHtml.match(/data last updated: never/g) ?? []).length, 2);
 
-	const time_t = Math.round(Date.now() / 1000);
-	const rr = {
-		num: 1, time: "train update", time_t, late_average: 12, raw_data: [{ trainno: "219" }],
-		status: { status: "a little fucked", summary: "One train is late", late: ["Train 219 is late"] },
-	};
+	const polledAt = Date.now();
+	const rr = [{ trainno: "219", late: 12, SOURCE: "Airport", dest: "Center City" }];
 	const bus = {
-		num: 1, num_suspended: 1, time: "bus update", time_t, raw_data: [{ route_id: "42" }],
-		status: { status: "a little fucked", summary: "One suspension", suspended: ["Bus route 42 is suspended"] },
+		data: [{ route_id: "bus_route_42", mode: "Bus", issuspended: "Y" }],
+		_removed: ["advisory"],
 	};
-	set("rr", "data", rr);
-	set("bus", "data", bus);
+	archiveRailSnapshot(polledAt, []);
+	archiveRailSnapshot(polledAt, rr);
+	archiveRailSnapshot(polledAt - 1, []);
+	archiveBusSnapshot(polledAt, bus);
+	assert.equal((await (await request("/api/rr")).json())._database_id, 2);
+	assert.equal((await (await request("/api/bus")).json())._database_id, 1);
 
 	const combined = await (await request("/api/status")).json();
-	assert.deepEqual(combined.status.rr, { status: rr.status.status, summary: rr.status.summary });
-	assert.deepEqual(combined.status.bus, { status: bus.status.status, summary: bus.status.summary });
+	assert.equal(combined.status.rr.status, "a little fucked");
+	assert.equal(combined.status.bus.status, "a little fucked");
 	assert.equal(combined.time_t, undefined);
 	assert.equal((await (await request("/api/rr/status")).json()).late_average, 12);
 	assert.equal((await (await request("/api/bus/status")).json()).num_suspended, 1);
 	assert.deepEqual((await (await request("/api/rr/raw_data")).json()).data, rr);
-	assert.deepEqual((await (await request("/api/bus/raw_data")).json()).data, bus);
-	assert.deepEqual(await (await request("/debug")).json(), { rr: { data: rr }, bus: { data: bus } });
+	assert.deepEqual(await (await request("/api/bus/raw_data")).json(), {
+		...bus, _comment: "Latest stored SEPTA route-status snapshot",
+	});
+	assert.deepEqual(await (await request("/debug")).json(), {
+		rr: { id: 2, polled_at: polledAt, data: rr },
+		bus: { id: 1, polled_at: polledAt, ...bus },
+	});
 
 	const html = await (await request("/")).text();
-	assert.match(html, /Train 219 is late/);
-	assert.match(html, /Bus route 42 is suspended/);
+	assert.match(html, /Train #219: Airport to Center City is 12 minutes late/);
+	assert.match(html, /Bus route 42 is currently suspended/);
 
-	const oldTrain = { ...rr, time_t: time_t - 601 };
-	const stored = { rr: { data: structuredClone(oldTrain) }, bus: { data: structuredClone(bus) } };
-	set("rr", "data", oldTrain);
+	process.env.SEPTA_RR_API_LATE = "30";
+	assert.equal((await (await request("/api/rr/status")).json()).late_average, 0);
+	assert.deepEqual((await (await request("/api/rr/raw_data")).json()).data, rr);
+	assert.equal(db.prepare("SELECT late FROM view_rr WHERE snapshot_id = 2").get().late, 12);
+	delete process.env.SEPTA_RR_API_LATE;
+
+	db.exec("UPDATE data_rr SET polled_at = polled_at - 601000");
+	const stored = await (await request("/debug")).json();
 	const before = await (await request("/api/status")).json();
-	assert.deepEqual(before.status.rr, { status: "(unknown)", summary: rr.status.summary });
+	assert.deepEqual(before.status.rr, { status: "(unknown)", summary: combined.status.rr.summary });
 
 	for (const [sfw, title] of [
 		[false, "<title>Is SEPTA Fucked?</title>"],
@@ -96,15 +123,18 @@ test("existing routes read startup and published train and bus status", async (t
 		const staleHtml = await (await request("/")).text();
 		assert.ok(staleHtml.includes(title));
 		assert.match(staleHtml, /\(unknown\)/);
-		assert.doesNotMatch(staleHtml, /Train 219 is late/);
-		assert.match(staleHtml, /Bus route 42 is suspended/);
+		assert.doesNotMatch(staleHtml, /Train #219/);
+		assert.match(staleHtml, /Bus route 42 is currently suspended/);
 	}
 	assert.deepEqual(await (await request("/api/status")).json(), before);
 
 	const fullTrain = await (await request("/api/rr")).json();
+	assert.equal(fullTrain._database_id, 2);
 	assert.equal(fullTrain._comment, "Regional Rail data processed by us");
-	assert.equal(fullTrain.time_t, oldTrain.time_t);
-	assert.deepEqual(fullTrain.raw_data, rr.raw_data);
-	assert.equal((await (await request("/api/bus")).json())._comment, "Bus data processed by us");
+	assert.equal(fullTrain.time_t, Math.round(polledAt / 1000) - 601);
+	assert.equal(Object.hasOwn(fullTrain, "raw_data"), false);
+	const fullBus = await (await request("/api/bus")).json();
+	assert.equal(fullBus._comment, "Bus data processed by us");
+	assert.equal(Object.hasOwn(fullBus, "raw_data"), false);
 	assert.deepEqual(await (await request("/debug")).json(), stored);
 });

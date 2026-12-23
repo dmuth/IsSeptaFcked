@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { get } from "../lib/data.mjs";
 import { createStatusRefresh } from "../lib/septa/status-refresh.mjs";
 import { markStale as markBusStale } from "../lib/septa/bus/text.mjs";
 import { markStale as markTrainStale } from "../lib/septa/rr/text.mjs";
@@ -31,54 +30,98 @@ test("refresh retains status on failure, ages it independently, and can poll ear
 	};
 	const recovered = { ...trainStatus, time_t: 110 };
 	let trainLoads = 0;
+	let trainSnapshot;
+	let busSnapshot;
 	const train = createStatusRefresh({
 		storeKey: "rr", clock, timing, initialStatus, markStale: markTrainStale,
-		async loadStatus() {
+		readLatest: () => trainSnapshot,
+		toStatus: snapshot => snapshot.status,
+		async poll() {
 			trainLoads++;
-			if (trainLoads === 1) return trainStatus;
-			if (trainLoads < 4) throw new Error("SEPTA unavailable");
-			return recovered;
+			if (trainLoads === 1) await Promise.resolve();
+			if (trainLoads === 2 || trainLoads === 3) throw new Error("SEPTA unavailable");
+			const status = trainLoads === 1 ? trainStatus : recovered;
+			trainSnapshot = { id: trainLoads === 1 ? 1 : 2, polled_at: status.time_t * 1000, status };
 		},
 	});
 	const bus = createStatusRefresh({
 		storeKey: "bus", clock, initialStatus, markStale: markBusStale,
 		timing: { ...timing, pollDelaySeconds: 60, displayStaleAfterSeconds: 20, earlyRefreshAfterSeconds: 30 },
-		loadStatus: async () => busStatus,
+		readLatest: () => busSnapshot,
+		toStatus: snapshot => snapshot.status,
+		async poll() { busSnapshot = { id: 1, polled_at: 100_000, status: busStatus }; },
 	});
 
 	train.boot();
 	bus.boot();
-	assert.equal(await train.getData(), initialStatus);
-	assert.equal(await train.getData(), trainStatus);
-	assert.equal(await bus.getData(), busStatus);
+	assert.deepEqual(await train.getData(), { ...initialStatus, _database_id: null });
+	assert.deepEqual(await train.getData(), { ...trainStatus, _database_id: 1 });
+	assert.deepEqual(await bus.getData(), { ...busStatus, _database_id: 1 });
 
 	t.mock.timers.tick(4_000);
-	assert.equal(await train.getData(), trainStatus);
+	assert.deepEqual(await train.getData(), { ...trainStatus, _database_id: 1 });
 	assert.equal(trainLoads, 2);
 	t.mock.timers.tick(2_000);
-	assert.equal(await train.getData(), trainStatus);
+	assert.deepEqual(await train.getData(), { ...trainStatus, _database_id: 1 });
 
 	t.mock.timers.tick(1_000);
 	const stale = await train.getData();
+	assert.equal(stale._database_id, 1);
 	assert.equal(trainLoads, 2);
 	assert.equal(stale.status.status, "(unknown)");
 	assert.deepEqual(stale.status.late, []);
 	assert.equal(stale.status.summary, trainStatus.status.summary);
 	assert.deepEqual(stale.raw_data, trainStatus.raw_data);
 	assert.deepEqual(trainStatus.status.late, ["219"]);
-	assert.equal(await bus.getData(), busStatus);
+	assert.deepEqual(await bus.getData(), { ...busStatus, _database_id: 1 });
 
 	t.mock.timers.tick(1_000);
 	assert.equal(trainLoads, 3);
 	assert.deepEqual(await train.getData(), stale);
-	assert.equal(get("rr", "data"), trainStatus);
+	assert.equal(trainSnapshot.status, trainStatus);
 
 	t.mock.timers.tick(2_000);
 	await Promise.resolve();
-	assert.equal(await train.getData(), recovered);
+	assert.deepEqual(await train.getData(), { ...recovered, _database_id: 2 });
 	t.mock.timers.tick(2_000);
 	assert.equal(trainLoads, 4);
 	assert.equal(log.mock.callCount(), 2);
+});
+
+test("stop drains an active poll and cancels both kinds of scheduled work", async (t) => {
+	t.mock.timers.enable({ apis: ["setTimeout"] });
+	const { promise, resolve } = Promise.withResolvers();
+	const poll = t.mock.fn(() => promise);
+	const readLatest = t.mock.fn(() => undefined);
+	const feed = createStatusRefresh({
+		poll, readLatest,
+		timing: { pollDelaySeconds: 4, ageCheckIntervalSeconds: 2 },
+	});
+
+	feed.boot();
+	let stopped = false;
+	const drain = feed.stop().then(() => { stopped = true; });
+	t.mock.timers.tick(10_000);
+	await Promise.resolve();
+	assert.equal(stopped, false);
+	assert.equal(readLatest.mock.callCount(), 0);
+
+	resolve();
+	await drain;
+	t.mock.timers.tick(10_000);
+	assert.equal(poll.mock.callCount(), 1);
+	assert.equal(readLatest.mock.callCount(), 0);
+
+	const idle = createStatusRefresh({
+		poll, readLatest,
+		timing: { pollDelaySeconds: 4, ageCheckIntervalSeconds: 2 },
+	});
+	idle.boot();
+	await Promise.resolve();
+	await idle.stop();
+	t.mock.timers.tick(10_000);
+	assert.equal(poll.mock.callCount(), 2);
+	assert.equal(readLatest.mock.callCount(), 0);
 });
 
 test("marking bus status stale clears suspensions without changing the last observation", () => {

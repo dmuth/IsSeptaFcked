@@ -9,3 +9,5 @@ docker_node_modules
 *.swp
 
 env
+db.sqlite
+db.sqlite-*

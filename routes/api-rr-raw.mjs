@@ -5,7 +5,7 @@
 *
 */
 
-import { getData as septa_rr_getData } from "../lib/septa/rr/main.mjs";
+import { getRawData as septa_rr_getData } from "../lib/septa/rr/main.mjs";
 
 
 /**
